@@ -1,0 +1,28 @@
+{
+  "name": "EleutherAI/pythia-160m",
+  "revision": "50f5173d932e8e61f858120bcb800b97af589f46",
+  "sha256": "c790bcb29e8d4f515ed9ab50a62547b7d40f9471f6bf957dbbe36c68586d7c66",
+  "one": false,
+  "dtype": "torch.float16",
+  "torch": "2.7.1+cu118",
+  "transformers": "5.2.0",
+  "choices": [
+    [
+      34,
+      329
+    ],
+    [
+      35,
+      378
+    ],
+    [
+      36,
+      330
+    ],
+    [
+      37,
+      399
+    ]
+  ],
+  "code": "27e88c93368328f09e49a3588069707a49bb65752ee96db1dd91e78853423908"
+}
