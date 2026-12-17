@@ -1,6 +1,7 @@
 """Run python figures.py findings charts from repository root."""
 
 import sys
+from decimal import Decimal
 from pathlib import Path
 import matplotlib
 
@@ -97,17 +98,71 @@ def start(title, ylabel, ds=("sst2", "ag"), lines=False, paired=False, bars=Fals
     return ax
 
 
-def save(slug):
+def save(slug, title=None):
     tag = f"{len(index) + 1:02}_{slug}"
-    index.append((tag, plt.gca().get_title()))
+    index.append((tag, title or plt.gca().get_title()))
     atlas.savefig()
     for ext in ["png", "pdf", "svg"]:
         plt.savefig(out / ext / (tag + "." + ext), dpi=180)
     plt.close()
 
 
-# Horizontal offsets keep equal measurements visible, even at zero.
-def dots(
+(out / "tables").mkdir(exist_ok=True)
+headers = [
+    "Qwen2.5 3B\nSmall",
+    "Qwen2.5 7B\nLarge",
+    "Phi-3 Mini 3.8B\nSmall",
+    "Phi-3 Medium 14B\nLarge",
+]
+
+
+def table(slug, title, unit, rows, first, heads=headers, interval=False):
+    tag = f"{len(index) + 1:02}_{slug}"
+    columns = first + heads
+    df = pd.DataFrame(rows, columns=[v.replace("\n", " ") for v in columns])
+    df.to_csv(out / "tables" / (tag + ".csv"), index=False)
+    fig, ax = plt.subplots(figsize=(12, 6.6))
+    ax.axis("off")
+    fig.subplots_adjust(left=0.025, right=0.975, bottom=0.02, top=0.98)
+    ax.text(0.5, 0.925, title, ha="center", size=19)
+    ax.text(
+        0.5,
+        0.855,
+        unit
+        + ("   •   95% paired bootstrap intervals in brackets" if interval else ""),
+        ha="center",
+        size=14,
+    )
+    height = min(0.76, 0.116 * (1 + len(rows)))
+    left = [0.105, 0.145] if len(first) == 2 else [0.19]
+    widths = left + [(1 - sum(left)) / len(heads)] * len(heads)
+    tab = ax.table(
+        cellText=rows,
+        colLabels=columns,
+        cellLoc="center",
+        colWidths=widths,
+        bbox=[0, 0.425 - height / 2, 1, height],
+    )
+    tab.auto_set_font_size(False)
+    for (r, c), cell in tab.get_celld().items():
+        cell.set_edgecolor("#c4cbd2")
+        cell.set_linewidth(0.65)
+        cell.set_fontsize(12 if interval or r == 0 else 15)
+        if r == 0:
+            cell.set_facecolor("#edf0f3")
+            cell.set_text_props(weight="bold")
+            if c >= len(first):
+                cell.get_text().set_color(
+                    ["#155a8a", "#9d4700"][(c - len(first)) * 2 // len(heads)]
+                )
+        elif len(first) == 2 and rows[r - 1][0] == "AG News":
+            cell.set_facecolor("#f4f6f8")
+        if r and c < len(first):
+            cell.set_fontsize(12.5)
+    save(slug, title)
+
+
+def matrix(
     slug,
     title,
     ylabel,
@@ -120,53 +175,38 @@ def dots(
     factor=100,
     interval=False,
 ):
-    start(title, ylabel, ds)
-    x = np.arange(len(order))
-    for j, d in enumerate(ds):
-        for i, key in enumerate(models):
-            rows = (
-                data[(data.dataset == d) & (data.model == key)]
-                .set_index(category)
-                .loc[order]
+    rows = []
+    for d in ds:
+        for key, label in zip(order, ticks):
+            subset = (
+                data[(data.dataset == d) & (data[category] == key)]
+                .set_index("model")
+                .loc[models]
             )
-            y = rows[value].to_numpy() * factor
-            pos = x + (j - (len(ds) - 1) / 2) * 0.34 + (i - 1.5) * 0.074
-            if interval:
-                plt.errorbar(
-                    pos,
-                    y,
-                    yerr=[
-                        y - rows.low.to_numpy() * 100,
-                        rows.high.to_numpy() * 100 - y,
-                    ],
-                    fmt="none",
-                    ecolor=colors[i],
-                    capsize=3,
-                    elinewidth=1.4,
-                )
-            plt.plot(pos, y, marker=markers[d], **{**style(i), "linestyle": "None"})
-    plt.xticks(x, ticks)
-    plt.xlim(-0.5, len(order) - 0.5)
-    if interval:
-        plt.axhline(0, color="gray", lw=1)
-    plt.margins(y=0.12)
-    save(slug)
+            vals = []
+            for _, r in subset.iterrows():
+                text = f"{Decimal(str(r[value])) * factor:.2f}"
+                if interval:
+                    text += f" [{100 * r.low:.2f}, {100 * r.high:.2f}]"
+                vals.append(text)
+            rows.append(([datasets[d]] if len(ds) > 1 else []) + [label] + vals)
+    first = (["Dataset"] if len(ds) > 1 else []) + [
+        {"family": "Perturbation", "policy": "Defense", "lang": "Language"}[category]
+    ]
+    table(slug, title, ylabel, rows, first, interval=interval)
 
 
 clean = raw[raw.k == 0].groupby(["dataset", "model"]).accuracy.mean()
-start("Clean accuracy by dataset", "Accuracy (%)", tuple(datasets))
-for j, d in enumerate(datasets):
-    for i, key in enumerate(models):
-        plt.plot(
-            j + (i - 1.5) * 0.14,
-            clean[d, key] * 100,
-            marker=markers[d],
-            **{**style(i), "linestyle": "None"},
-        )
-plt.xticks(range(3), datasets.values())
-plt.xlim(-0.5, 2.5)
-plt.ylim(30, 100)
-save("baseline")
+table(
+    "baseline",
+    "Clean accuracy by dataset",
+    "Accuracy (%)",
+    [
+        [datasets[d]] + [f"{100 * clean[d, key]:.2f}" for key in models]
+        for d in datasets
+    ],
+    ["Dataset"],
+)
 
 ag = counts[counts.dataset == "ag"].groupby(["model", "pred"])["count"].sum()
 start("AG News: predicted class distribution", "Predictions (%)", ["ag"], bars=True)
@@ -186,11 +226,11 @@ save("class_bias")
 
 for k in (1, 3):
     for metric, title, unit in [
-        ("drop", "Accuracy drop with 95% bootstrap intervals", "Accuracy drop (pp)"),
+        ("drop", "Accuracy drop by perturbation", "Accuracy drop (pp)"),
         ("flip", "Prediction changes", "Flip rate (%)"),
         ("failure", "Errors among originally correct predictions", "Failure rate (%)"),
     ]:
-        dots(
+        matrix(
             metric + str(k),
             f"{title}, k = {k}",
             unit,
@@ -203,21 +243,54 @@ for k in (1, 3):
         )
 
 
-def intensity(slug, title, value, ylabel):
-    start(title, ylabel, lines=True)
-    for d in ["sst2", "ag"]:
+def intensity(slug, title, value, ylabel, family=None):
+    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(12, 6.6))
+    fig.suptitle(title, fontsize=18, y=0.955)
+    fig.subplots_adjust(left=0.09, right=0.975, top=0.82, bottom=0.24, wspace=0.10)
+    for ax, d in zip(axes, ["sst2", "ag"]):
         for i, key in enumerate(models):
-            rows = policies[
-                (policies.dataset == d)
-                & (policies.model == key)
-                & (policies.policy == "raw")
-            ].sort_values("k")
-            plt.plot(rows.k, 100 * rows[value], marker=markers[d], **style(i))
-    plt.xticks([0, 1, 3])
-    plt.xlabel("Number of edits")
-    if value == "invalid":
-        plt.text(0.12, 0.25, "Qwen 3B and both Phi models overlap at 0%")
-    save(slug)
+            data = (
+                policies[policies.policy == "raw"]
+                if family is None
+                else raw[raw.family == family]
+            )
+            rows = data[(data.dataset == d) & (data.model == key)].sort_values("k")
+            ticks = [0, 1, 3] if family is None else [1, 3]
+            assert rows.k.tolist() == ticks
+            ax.plot(
+                rows.k,
+                100 * rows[value],
+                marker=markers[d],
+                alpha=0.85,
+                label=names[i],
+                **style(i),
+            )
+        ax.set_title(datasets[d])
+        ax.set_xticks(ticks)
+        ax.set_xlabel("Number of edits")
+        ax.grid(alpha=0.3)
+        ax.margins(x=0.08, y=0.1)
+        if family is not None:
+            ax.set_ylim(-0.5, 12)
+        if value == "invalid":
+            ax.text(
+                0.5,
+                0.2,
+                "Three models overlap at 0%",
+                transform=ax.transAxes,
+                ha="center",
+                fontsize=11,
+            )
+    axes[0].set_ylabel(ylabel)
+    handles = [Line2D([], [], **style(i), alpha=0.85, label=names[i]) for i in range(4)]
+    fig.legend(
+        handles=handles,
+        ncol=4,
+        loc="lower center",
+        fontsize=11.5,
+        bbox_to_anchor=(0.5, 0.025),
+    )
+    save(slug, title)
 
 
 intensity(
@@ -250,7 +323,7 @@ save("scaling")
 
 
 def defense(slug, k, value, ylabel):
-    dots(
+    matrix(
         slug,
         f"Preprocessing comparison, k = {k}",
         ylabel,
@@ -265,7 +338,7 @@ def defense(slug, k, value, ylabel):
 for k in [1, 3]:
     defense("defense" + str(k), k, "flips", "Flip rate (%)")
 for policy in ["nfkc", "selective"]:
-    dots(
+    matrix(
         "residual_" + policy,
         "Prediction changes after "
         + ("NFKC" if policy == "nfkc" else "selective preprocessing")
@@ -278,7 +351,7 @@ for policy in ["nfkc", "selective"]:
         "flip",
     )
 single = raw[raw.k == 1].copy()
-dots(
+matrix(
     "tokens",
     "Token count change by perturbation, k = 1",
     "Mean extra tokens",
@@ -290,7 +363,7 @@ dots(
     factor=1,
 )
 single["growth"] = single.growth_n / single.n
-dots(
+matrix(
     "growth",
     "Prompts with increased token count, k = 1",
     "Prompts (%)",
@@ -307,7 +380,7 @@ for f, title in [
     ("zero", "Flip rate after one zero-width space"),
 ]:
     rows = raw[(raw.family == f) & (raw.k <= 1)]
-    dots(
+    matrix(
         "xnli_" + f,
         "XNLI: " + title,
         "Accuracy (%)" if f == "clean" else "Flip rate (%)",
@@ -318,7 +391,7 @@ for f, title in [
         "accuracy" if f == "clean" else "flip",
         ["xnli"],
     )
-dots(
+matrix(
     "clean_cost",
     "XNLI: prediction changes after NFKC on clean inputs",
     "Flip rate (%)",
@@ -330,29 +403,26 @@ dots(
     ["xnli"],
 )
 
-start(
+joint = []
+for d in ["sst2", "ag"]:
+    sub = pairs[(pairs.dataset == d) & (pairs.k == 1) & (pairs.policy == "raw")]
+    columns = []
+    for group in [models[:2], models[2:]]:
+        rows = sub[sub.x.isin(group) & sub.y.isin(group)]
+        columns.append(100 * rows.set_index("family").loc[families, "both_flip"])
+    for label, q, phi in zip(labels, *columns):
+        joint.append([datasets[d], label, f"{q:.2f}", f"{phi:.2f}"])
+table(
+    "joint",
     "Both sizes change their prediction on the same item, k = 1",
     "Joint flip rate (%)",
-    paired=True,
+    joint,
+    ["Dataset", "Perturbation"],
+    [
+        "Qwen2.5\n3B (Small) and 7B (Large)",
+        "Phi-3 Mini / Medium\n3.8B (Small) and 14B (Large)",
+    ],
 )
-for j, d in enumerate(["sst2", "ag"]):
-    for i, group in enumerate([models[:2], models[2:]]):
-        rows = pairs[
-            (pairs.dataset == d)
-            & (pairs.k == 1)
-            & (pairs.policy == "raw")
-            & pairs.x.isin(group)
-            & pairs.y.isin(group)
-        ]
-        plt.plot(
-            np.arange(4) + (j - 0.5) * 0.28 + (i - 0.5) * 0.11,
-            100 * rows.set_index("family").loc[families, "both_flip"],
-            marker=markers[d],
-            ls="",
-            color=colors[2 * i],
-        )
-plt.xticks(range(4), labels)
-save("joint")
 defense("accuracy_defense", 1, "accuracy", "Accuracy (%)")
 intensity(
     "invalid",
@@ -365,21 +435,16 @@ for family, name in zip(
     families,
     ["Zero-width space", "Nonbreaking space", "Directional isolates", "Confusables"],
 ):
-    start(name + ": flip rate vs. number of edits", "Flip rate (%)", lines=True)
-    for d in ["sst2", "ag"]:
-        for i, key in enumerate(models):
-            rows = raw[
-                (raw.dataset == d) & (raw.model == key) & (raw.family == family)
-            ].sort_values("k")
-            assert rows.k.tolist() == [1, 3]
-            plt.plot([1, 3], 100 * rows.flip, marker=markers[d], **style(i))
-    plt.xticks([1, 3])
-    plt.xlabel("Number of edits")
-    plt.ylim(-0.5, 12)
-    save("intensity_" + family)
+    intensity(
+        "intensity_" + family,
+        name + ": flip rate vs. number of edits",
+        "flip",
+        "Flip rate (%)",
+        family,
+    )
 atlas.close()
 (out / "Index.md").write_text(
-    "# Matplotlib figures\n\nBlue = Qwen2.5, orange = Phi-3. Open markers = Small, filled = Large. Circles = SST-2, squares = AG News, triangles = XNLI. Figures 11 and 22 compare both sizes together. NBSP means nonbreaking space.\n\n"
+    "# Tables and plots\\n\\nBlue = Qwen2.5, orange = Phi-3. Dashed = Small, solid = Large. Circles = SST-2, squares = AG News. NBSP = nonbreaking space. The 19 editable tables in tables/ use the units in the corresponding PDF.\\n\\n"
     + "\n".join(f"- [{tag}](pdf/{tag}.pdf) — {title}" for tag, title in index),
     encoding="utf8",
 )

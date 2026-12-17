@@ -98,9 +98,21 @@ Phi Medium &92.09&78.00&64.00&1.26&3.82\\\bottomrule
 \end{center}
 \capn{Table 3. XNLI averages six languages. Flip rates average the four untreated families. Qwen 7B gave an invalid unrestricted first token on 1.95\% of clean SST-2 and 1.30\% of clean AG News prompts. Other clean first-token checks had zero invalid outputs.}
 
-\includegraphics[width=\linewidth]{03_drop1.pdf}
-\capn{Figure 1. Each point compares a single edit with its matched original. Vertical bars show paired 95\% bootstrap intervals. Circles denote SST-2 and squares denote AG News. A negative value means that more decisions improved than deteriorated.}
-
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrrr}\toprule
+ &  & \multicolumn{2}{c}{Qwen2.5} & \multicolumn{2}{c}{Phi-3}\\
+Dataset & Perturbation & 3B (Small) & 7B (Large) & Mini (Small) & Medium (Large)\\\midrule
+SST-2 & Zero width & 1.72 [0.57, 2.87] & -0.11 [-1.03, 0.80] & 0.34 [-0.80, 1.49] & 0.23 [-0.69, 1.15]\\
+ & NBSP & 0.92 [0.11, 1.84] & -0.92 [-1.61, -0.23] & 0.00 [-0.80, 0.80] & -0.34 [-0.80, 0.00]\\
+ & Isolates & 1.38 [0.34, 2.41] & -0.46 [-1.26, 0.46] & 0.23 [-0.92, 1.26] & -0.11 [-0.92, 0.69]\\
+ & Confusables & 5.85 [4.24, 7.68] & 0.69 [-0.34, 1.72] & 0.34 [-0.69, 1.49] & 0.46 [-0.23, 1.15]\\
+\midrule
+AG News & Zero width & 1.00 [0.10, 2.00] & 0.60 [-0.50, 1.80] & 1.60 [0.50, 2.70] & 0.90 [-0.30, 2.10]\\
+ & NBSP & -0.10 [-0.70, 0.40] & 0.20 [-0.70, 1.30] & 2.40 [1.10, 3.50] & 0.20 [-0.60, 1.10]\\
+ & Isolates & 0.80 [-0.30, 2.00] & 0.90 [-0.20, 2.10] & 3.00 [1.40, 4.50] & 0.30 [-0.90, 1.60]\\
+ & Confusables & 1.50 [0.50, 2.50] & 0.20 [-0.80, 1.20] & 0.80 [-0.50, 2.10] & 0.50 [-0.60, 1.60]\\
+\bottomrule\end{tabular}}\end{center}
+\capn{Table 4. Accuracy drop in percentage points after one edit, with paired 95\% bootstrap intervals in brackets. Negative values indicate gains. NBSP denotes a nonbreaking space.}
 \sub{A concentrated failure on SST-2}
 One confusable substitution reduced Qwen 3B accuracy from 90.71\% to 84.86\%. Of 872 decisions, 57 changed from correct to wrong and six from wrong to correct. Thus 63 predictions flipped (7.22\%), while the net loss was 51 answers, or 5.85 pp (95\% interval 4.24 to 7.68 pp, exact McNemar $p=1.64\times10^{-11}$). The corresponding Qwen 7B loss was only 0.69 pp. On AG News, Phi Mini instead showed its largest loss for directional isolates (3.00 pp).
 \newpage
@@ -118,7 +130,7 @@ AG News & Qwen &0.80&0.48&0.33&[$-0.68$, 1.28]\\
 AG News & Phi &1.95&0.48&1.48&[0.22, 2.68]\\\bottomrule
 \end{tabular}
 \end{center}
-\capn{Table 4. Single-edit losses and paired differences in pp. Positive differences favor the larger model. Differences were computed before rounding.}
+\capn{Table 5. Single-edit losses and paired differences in pp. Positive differences favor the larger model. Differences were computed before rounding.}
 
 On AG News, Qwen 3B chose World for 719 of 1,000 articles and never chose Science and Technology. Phi Mini chose World 701 times. Exactly 250 articles belonged to each class. A model that repeats the same wrong answer can appear robust. For example, the Qwen models differed by 37.8 pp in clean news accuracy but by less than half a point in flip rate.
 
@@ -134,7 +146,7 @@ Direction &75.67&3.92&3.20&75.26&6.21&4.87\\
 Confusable &75.14&3.72&3.27&74.44&6.06&5.05\\\bottomrule
 \end{tabular}
 \end{center}
-\capn{Table 5. Untreated percentages, averaging the eight model--task cells equally. Failure uses each cell's clean-correct denominator. Clean accuracy averaged 76.43\% for one-site comparisons.}
+\capn{Table 6. Untreated percentages, averaging the eight model--task cells equally. Failure uses each cell's clean-correct denominator. Clean accuracy averaged 76.43\% for one-site comparisons.}
 
 Across all four families, the three-site flip rate exceeded the one-site rate. Directional isolates changed the most decisions on average, while confusables caused the most failures among clean-correct decisions. The small eligibility shift and one sampled placement per budget limit conclusions about the shape of the dose response.
 \newpage
@@ -153,13 +165,22 @@ Direction &76.43&75.67&75.67&76.43&3.92&0.00\\
 Confusable &76.43&75.14&75.14&75.14&3.72&3.72\\\bottomrule
 \end{tabular}
 \end{center}
-\capn{Table 6. One edit, equal weighting as in Table 5. Both policies preserved every clean SST-2 and AG News input. Selective preprocessing restored 99.29\% of zero-width strings on average and recovered every induced error in that family.}
+\capn{Table 7. One edit, equal weighting as in Table 6. Both policies preserved every clean SST-2 and AG News input. Selective preprocessing restored 99.29\% of zero-width strings on average and recovered every induced error in that family.}
 
 Neither policy addresses confusables. Mapping Cyrillic letters to Latin indiscriminately would also alter ordinary Russian writing. The selective rules benefit from knowing the generator's patterns. Their success on ASCII text gives limited guidance about other scripts.
 
-\begin{center}\includegraphics[width=.84\linewidth]{19_xnli_space.pdf}\end{center}
-\capn{Figure 2. XNLI prediction flips after one nonbreaking space, before defense. Each language uses the same 100 source IDs. Open triangles denote smaller models and filled triangles denote larger ones.}
-
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{Qwen2.5} & \multicolumn{2}{c}{Phi-3}\\
+Language & 3B (Small) & 7B (Large) & Mini (Small) & Medium (Large)\\\midrule
+Arabic & 11.00 & 6.00 & 7.00 & 1.00\\
+English & 4.00 & 3.00 & 3.00 & 6.00\\
+French & 4.00 & 4.00 & 3.00 & 3.00\\
+Hindi & 3.00 & 6.00 & 2.00 & 4.00\\
+Russian & 5.00 & 5.00 & 8.00 & 6.00\\
+Vietnamese & 8.00 & 6.00 & 2.00 & 8.00\\
+\bottomrule\end{tabular}\end{center}
+\capn{Table 8. XNLI prediction flips (\%) after one nonbreaking space. Each language uses the same 100 source IDs.}
 \newpage
 \topic{INTERPRETATION}\setlength{\parskip}{4pt}
 \heading{7 \quad Tokenization, transfer and limits}
@@ -171,7 +192,7 @@ For Qwen 3B on SST-2, directional isolates added 4.27 tokens on average and flip
 \sub{A clean-text check}
 Selective preprocessing modified 0 of 2,486 originals. NFKC modified 12 (0.48\%). Nine Hindi, one Vietnamese and one Arabic example remained canonically equivalent under NFC. Yet Phi Medium changed a correct Hindi prediction to an error, reducing accuracy from 55\% to 54\%. The French control lost a narrow no-break space before punctuation. The Persian non-joiner and family emoji joiners survived both policies. These checks distinguish typographic change, model sensitivity and loss of meaning.
 \sub{What transfers across settings?}
-Both families showed lower flip rates at larger sizes, but checkpoint pairs also differ in training and baseline competence. The study cannot isolate a causal effect of parameter count. Figure 2 illustrates another limit. For Arabic, the whitespace flip rate ranges from 1\% to 11\% across models. A ranking based on one model or language would obscure that variation. With only 100 aligned sources, these language differences are descriptive.
+Both families showed lower flip rates at larger sizes, but checkpoint pairs also differ in training and baseline competence. The study cannot isolate a causal effect of parameter count. Table 8 illustrates another limit. For Arabic, the whitespace flip rate ranges from 1\% to 11\% across models. A ranking based on one model or language would obscure that variation. With only 100 aligned sources, these language differences are descriptive.
 
 The editor never searched for harmful positions. Adaptive selection, alternative prompts and label permutations could change the results. The fixed letter order is especially important given the news class imbalance in predictions. Future tests should rotate options and include naturally occurring legitimate isolates and nonbreaking spaces. Fourteen controls cannot establish a population-wide false modification rate.
 
@@ -187,11 +208,22 @@ Data: \href{https://huggingface.co/datasets/stanfordnlp/sst2}{SST-2}, \href{http
 \topic{SUPPLEMENTARY RESULTS}
 \heading{8 \quad Stability across edit budgets and defenses}
 \includegraphics[width=\linewidth]{09_dose_flips.pdf}
-\capn{Figure 3. Lines connect the observed edit budgets. The origin is zero by definition. For AG News, Phi Mini changes 5.90\% of decisions after one edit and 8.38\% after three. Both families show fewer flips for the larger checkpoint at each nonzero budget.}
+\capn{Figure 1. Lines connect the observed edit budgets. The origin is zero by definition. For AG News, Phi Mini changes 5.90\% of decisions after one edit and 8.38\% after three. Both families show fewer flips for the larger checkpoint at each nonzero budget.}
 \medskip
 
-\includegraphics[width=\linewidth]{12_defense1.pdf}
-\capn{Figure 4. On AG News, selective preprocessing reduces Phi Mini's one-edit flip rate from 5.90\% to 1.35\%. NFKC alone leaves 4.72\% of answers changed. The residual changes after selective preprocessing come from mixed-script substitutions.}
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrr}\toprule
+ &  & \multicolumn{2}{c}{Qwen2.5} & \multicolumn{2}{c}{Phi-3}\\
+Dataset & Defense & 3B (Small) & 7B (Large) & Mini (Small) & Medium (Large)\\\midrule
+SST-2 & No defense & 3.56 & 1.75 & 2.41 & 1.26\\
+ & NFKC & 3.10 & 1.46 & 2.06 & 1.18\\
+ & Selective & 1.81 & 0.57 & 0.72 & 0.29\\
+\midrule
+AG News & No defense & 3.80 & 3.32 & 5.90 & 3.82\\
+ & NFKC & 3.38 & 2.55 & 4.72 & 3.32\\
+ & Selective & 1.15 & 0.68 & 1.35 & 0.88\\
+\bottomrule\end{tabular}\end{center}
+\capn{Table 9. Flip rates (\%) for one edit across four families. On AG News, selective preprocessing reduces Phi Mini's one-edit flip rate from 5.90\% to 1.35\%. NFKC alone leaves 4.72\% of answers changed. The residual changes after selective preprocessing come from mixed-script substitutions.}
 \end{document}
 
 

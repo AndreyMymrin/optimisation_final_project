@@ -1,0 +1,7 @@
+Dataset,Defense,Qwen2.5 3B Small,Qwen2.5 7B Large,Phi-3 Mini 3.8B Small,Phi-3 Medium 14B Large
+SST-2,No defense,5.18,3.25,4.23,2.45
+SST-2,NFKC,4.63,2.73,3.74,2.30
+SST-2,Selective,2.47,1.01,1.58,0.89
+AG News,No defense,5.92,5.62,8.38,6.60
+AG News,NFKC,5.02,4.42,6.50,5.40
+AG News,Selective,1.58,1.20,1.95,1.42

@@ -1,13 +1,9 @@
-# Matplotlib figures
-
-Blue = Qwen2.5, orange = Phi-3. Open markers = Small, filled = Large. Circles = SST-2, squares = AG News, triangles = XNLI. Figures 11 and 22 compare both sizes together. NBSP means nonbreaking space.
-
-- [01_baseline](pdf/01_baseline.pdf) — Clean accuracy by dataset
+# Tables and plots\n\nBlue = Qwen2.5, orange = Phi-3. Dashed = Small, solid = Large. Circles = SST-2, squares = AG News. NBSP = nonbreaking space. The 19 editable tables in tables/ use the units in the corresponding PDF.\n\n- [01_baseline](pdf/01_baseline.pdf) — Clean accuracy by dataset
 - [02_class_bias](pdf/02_class_bias.pdf) — AG News: predicted class distribution
-- [03_drop1](pdf/03_drop1.pdf) — Accuracy drop with 95% bootstrap intervals, k = 1
+- [03_drop1](pdf/03_drop1.pdf) — Accuracy drop by perturbation, k = 1
 - [04_flip1](pdf/04_flip1.pdf) — Prediction changes, k = 1
 - [05_failure1](pdf/05_failure1.pdf) — Errors among originally correct predictions, k = 1
-- [06_drop3](pdf/06_drop3.pdf) — Accuracy drop with 95% bootstrap intervals, k = 3
+- [06_drop3](pdf/06_drop3.pdf) — Accuracy drop by perturbation, k = 3
 - [07_flip3](pdf/07_flip3.pdf) — Prediction changes, k = 3
 - [08_failure3](pdf/08_failure3.pdf) — Errors among originally correct predictions, k = 3
 - [09_dose_flips](pdf/09_dose_flips.pdf) — Prediction stability vs. number of edits

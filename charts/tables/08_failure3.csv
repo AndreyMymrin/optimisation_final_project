@@ -1,0 +1,9 @@
+Dataset,Perturbation,Qwen2.5 3B Small,Qwen2.5 7B Large,Phi-3 Mini 3.8B Small,Phi-3 Medium 14B Large
+SST-2,Zero width,3.16,2.14,3.75,2.37
+SST-2,NBSP,1.39,0.88,1.00,0.12
+SST-2,Isolates,3.81,2.28,2.88,1.75
+SST-2,Confusables,9.78,3.42,5.02,2.38
+AG News,Zero width,6.30,3.16,9.11,4.62
+AG News,NBSP,2.91,2.91,9.96,2.95
+AG News,Isolates,5.08,3.92,13.98,5.26
+AG News,Confusables,6.30,2.40,7.63,3.46

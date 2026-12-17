@@ -1,0 +1,7 @@
+Language,Qwen2.5 3B Small,Qwen2.5 7B Large,Phi-3 Mini 3.8B Small,Phi-3 Medium 14B Large
+Arabic,48.00,59.00,49.00,61.00
+English,60.00,72.00,72.00,75.00
+French,53.00,66.00,67.00,75.00
+Hindi,46.00,58.00,41.00,55.00
+Russian,60.00,66.00,57.00,61.00
+Vietnamese,52.00,65.00,50.00,57.00

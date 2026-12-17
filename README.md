@@ -73,5 +73,6 @@ Per-model JSON records revisions, runtime versions, input and script hashes, pre
  
 ## Presentation figures
 
-[Browse the 28 figures](charts/Atlas.pdf) or [open the updated eight-page paper](report/report.pdf). Install matplotlib, pandas and numpy and run `python figures.py findings charts` to rebuild the PNG, SVG and PDF files. Copy figures 03, 09, 12 and 19 from charts/pdf into report before recompiling.
+[Browse 19 tables and 9 plots](charts/Atlas.pdf) or [open the updated eight-page paper](report/report.pdf). Install matplotlib, pandas and numpy and run `python figures.py findings charts` to rebuild the PNG, SVG and PDF files. Editable tables are in charts/tables. The report uses native LaTeX tables and charts/pdf/09_dose_flips.pdf.
+
 
