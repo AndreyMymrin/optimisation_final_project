@@ -73,4 +73,5 @@ Per-model JSON records revisions, runtime versions, input and script hashes, pre
  
 ## Presentation figures
 
-[Browse the 24 figures](charts/Atlas.pdf) or [open the updated eight-page paper](report/report.pdf). Install matplotlib, pandas and numpy and run `python figures.py findings charts` to rebuild the PNG, SVG and PDF files. Copy figures 03, 09, 12 and 19 from charts/pdf into report before recompiling.
+[Browse the 28 figures](charts/Atlas.pdf) or [open the updated eight-page paper](report/report.pdf). Install matplotlib, pandas and numpy and run `python figures.py findings charts` to rebuild the PNG, SVG and PDF files. Copy figures 03, 09, 12 and 19 from charts/pdf into report before recompiling.
+

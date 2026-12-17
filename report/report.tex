@@ -99,7 +99,7 @@ Phi Medium &92.09&78.00&64.00&1.26&3.82\\\bottomrule
 \capn{Table 3. XNLI averages six languages. Flip rates average the four untreated families. Qwen 7B gave an invalid unrestricted first token on 1.95\% of clean SST-2 and 1.30\% of clean AG News prompts. Other clean first-token checks had zero invalid outputs.}
 
 \includegraphics[width=\linewidth]{03_drop1.pdf}
-\capn{Figure 1. Each point compares a single edit with its matched original. Horizontal intervals show paired uncertainty. A negative value means that more decisions improved than deteriorated.}
+\capn{Figure 1. Each point compares a single edit with its matched original. Vertical bars show paired 95\% bootstrap intervals. Circles denote SST-2 and squares denote AG News. A negative value means that more decisions improved than deteriorated.}
 
 \sub{A concentrated failure on SST-2}
 One confusable substitution reduced Qwen 3B accuracy from 90.71\% to 84.86\%. Of 872 decisions, 57 changed from correct to wrong and six from wrong to correct. Thus 63 predictions flipped (7.22\%), while the net loss was 51 answers, or 5.85 pp (95\% interval 4.24 to 7.68 pp, exact McNemar $p=1.64\times10^{-11}$). The corresponding Qwen 7B loss was only 0.69 pp. On AG News, Phi Mini instead showed its largest loss for directional isolates (3.00 pp).
@@ -158,7 +158,7 @@ Confusable &76.43&75.14&75.14&75.14&3.72&3.72\\\bottomrule
 Neither policy addresses confusables. Mapping Cyrillic letters to Latin indiscriminately would also alter ordinary Russian writing. The selective rules benefit from knowing the generator's patterns. Their success on ASCII text gives limited guidance about other scripts.
 
 \begin{center}\includegraphics[width=.84\linewidth]{19_xnli_space.pdf}\end{center}
-\capn{Figure 2. XNLI prediction flips after one nonbreaking space, before defense. Each cell has 100 examples, with the same source IDs across columns.}
+\capn{Figure 2. XNLI prediction flips after one nonbreaking space, before defense. Each language uses the same 100 source IDs. Open triangles denote smaller models and filled triangles denote larger ones.}
 
 \newpage
 \topic{INTERPRETATION}\setlength{\parskip}{4pt}
