@@ -98,8 +98,8 @@ Phi Medium &92.09&78.00&64.00&1.26&3.82\\\bottomrule
 \end{center}
 \capn{Table 3. XNLI averages six languages. Flip rates average the four untreated families. Qwen 7B gave an invalid unrestricted first token on 1.95\% of clean SST-2 and 1.30\% of clean AG News prompts. Other clean first-token checks had zero invalid outputs.}
 
-\includegraphics[width=\linewidth]{one_edit.png}
-\capn{Figure 1. Each point compares a single edit with its matched original. The right panels include both harmful and beneficial changes, as well as changes between incorrect classes.}
+\includegraphics[width=\linewidth]{03_drop1.pdf}
+\capn{Figure 1. Each point compares a single edit with its matched original. Horizontal intervals show paired uncertainty. A negative value means that more decisions improved than deteriorated.}
 
 \sub{A concentrated failure on SST-2}
 One confusable substitution reduced Qwen 3B accuracy from 90.71\% to 84.86\%. Of 872 decisions, 57 changed from correct to wrong and six from wrong to correct. Thus 63 predictions flipped (7.22\%), while the net loss was 51 answers, or 5.85 pp (95\% interval 4.24 to 7.68 pp, exact McNemar $p=1.64\times10^{-11}$). The corresponding Qwen 7B loss was only 0.69 pp. On AG News, Phi Mini instead showed its largest loss for directional isolates (3.00 pp).
@@ -157,19 +157,19 @@ Confusable &76.43&75.14&75.14&75.14&3.72&3.72\\\bottomrule
 
 Neither policy addresses confusables. Mapping Cyrillic letters to Latin indiscriminately would also alter ordinary Russian writing. The selective rules benefit from knowing the generator's patterns. Their success on ASCII text gives limited guidance about other scripts.
 
-\includegraphics[width=\linewidth]{xnli.pdf}
+\begin{center}\includegraphics[width=.84\linewidth]{19_xnli_space.pdf}\end{center}
 \capn{Figure 2. XNLI prediction flips after one nonbreaking space, before defense. Each cell has 100 examples, with the same source IDs across columns.}
 
-\sub{A clean-text check}
-Selective preprocessing modified 0 of 2,486 originals. NFKC modified 12 (0.48\%). Nine Hindi, one Vietnamese and one Arabic example remained canonically equivalent under NFC. Yet Phi Medium changed a correct Hindi prediction to an error, reducing accuracy from 55\% to 54\%. The French control lost a narrow no-break space before punctuation. The Persian non-joiner and family emoji joiners survived both policies. These checks distinguish typographic change, model sensitivity and loss of meaning.
 \newpage
-\topic{INTERPRETATION}
+\topic{INTERPRETATION}\setlength{\parskip}{4pt}
 \heading{7 \quad Tokenization, transfer and limits}
 \sub{Token changes were common even when answers were stable}
 All 29,952 untreated English single-edit comparisons changed token IDs. Token count grew in 29,300 (97.82\%), including every directional isolate pair. Only 652 comparisons offered a comparison without growth. Token inequality alone cannot discriminate between stable and unstable answers in this sample.
 
 For Qwen 3B on SST-2, directional isolates added 4.27 tokens on average and flipped 2.29\% of answers. Confusables added only 1.88 tokens but flipped 7.22\%. This counterexample weakens a simple explanation based on sequence length alone. A follow-up could match edits by added token count and vary whether they affect sentiment-bearing words.
 
+\sub{A clean-text check}
+Selective preprocessing modified 0 of 2,486 originals. NFKC modified 12 (0.48\%). Nine Hindi, one Vietnamese and one Arabic example remained canonically equivalent under NFC. Yet Phi Medium changed a correct Hindi prediction to an error, reducing accuracy from 55\% to 54\%. The French control lost a narrow no-break space before punctuation. The Persian non-joiner and family emoji joiners survived both policies. These checks distinguish typographic change, model sensitivity and loss of meaning.
 \sub{What transfers across settings?}
 Both families showed lower flip rates at larger sizes, but checkpoint pairs also differ in training and baseline competence. The study cannot isolate a causal effect of parameter count. Figure 2 illustrates another limit. For Arabic, the whitespace flip rate ranges from 1\% to 11\% across models. A ranking based on one model or language would obscure that variation. With only 100 aligned sources, these language differences are descriptive.
 
@@ -183,6 +183,15 @@ The strongest practical result is specific. A narrow filter recovered English pr
 \href{https://github.com/AndreyMymrin/optimisation_final_project/tree/6187369}{Experiment code 6187369} and \href{https://github.com/AndreyMymrin/optimisation_final_project/tree/d52d341/findings}{results and model revisions d52d341}. PyTorch 2.8.0, Transformers 5.2.0, initial batch 32. Each checkpoint scored 21,331 unique prompts. Reusing identical prompts yielded 63,549 rows per model. The verifier checked source alignment, scores, cache coverage and restored predictions. Tests compared batched logits with individual forward passes on small Qwen2 and Phi-3 architectures.
 
 Data: \href{https://huggingface.co/datasets/stanfordnlp/sst2}{SST-2}, \href{https://huggingface.co/datasets/fancyzhx/ag_news}{AG News}, \href{https://huggingface.co/datasets/facebook/xnli}{XNLI}. Unicode Consortium: \href{https://unicode.org/reports/tr15/}{UAX 15, Normalization Forms}, \href{https://unicode.org/reports/tr9/}{UAX 9, Bidirectional Algorithm} and \href{https://unicode.org/reports/tr39/}{UTS 39, Security Mechanisms}.}
+\newpage
+\topic{SUPPLEMENTARY RESULTS}
+\heading{8 \quad Stability across edit budgets and defenses}
+\includegraphics[width=\linewidth]{09_dose_flips.pdf}
+\capn{Figure 3. Lines connect the observed edit budgets. The origin is zero by definition. For AG News, Phi Mini changes 5.90\% of decisions after one edit and 8.38\% after three. Both families show fewer flips for the larger checkpoint at each nonzero budget.}
+\medskip
+
+\includegraphics[width=\linewidth]{12_defense1.pdf}
+\capn{Figure 4. On AG News, selective preprocessing reduces Phi Mini's one-edit flip rate from 5.90\% to 1.35\%. NFKC alone leaves 4.72\% of answers changed. The residual changes after selective preprocessing come from mixed-script substitutions.}
 \end{document}
 
 

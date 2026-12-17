@@ -70,3 +70,7 @@ The model sees its native chat template when available. The final prompt positio
 * Low/high are percentile 95% intervals from 1,000 paired example bootstrap replicates within each cell. McNemar uses the exact two-sided binomial test on discordant correctness outcomes. Treat the many tests as exploratory. Repeated edits and translated examples are dependent. Avoid pooling them as independent observations.
 
 Per-model JSON records revisions, runtime versions, input and script hashes, precision and candidate token IDs. Prediction JSONL retains IDs and scores. The raw prompt data stays local. Use the same input bytes, code and environment for resume.
+ 
+## Presentation figures
+
+[Browse the 24 figures](charts/Atlas.pdf) or [open the updated eight-page paper](report/report.pdf). Install matplotlib, pandas and numpy and run `python figures.py findings charts` to rebuild the PNG, SVG and PDF files. Copy figures 03, 09, 12 and 19 from charts/pdf into report before recompiling.
