@@ -1,0 +1,188 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,top=23mm,bottom=24mm]{geometry}
+\usepackage{graphicx,booktabs,xcolor,hyperref}
+\definecolor{ink}{HTML}{123654}
+\definecolor{accent}{HTML}{006F71}
+\hypersetup{colorlinks=true,urlcolor=accent,pdftitle={Invisible Unicode edits and language model robustness}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\linespread{1.13}\raggedbottom
+\newcommand{\topic}[1]{\noindent{\small\sffamily\bfseries\color{accent} PROJECT 3 \hfill #1}\par\vspace{-4pt}{\color{accent}\hrule}\vspace{10pt}}
+\newcommand{\heading}[1]{{\LARGE\bfseries\color{ink}#1\par}\vspace{4pt}}
+\newcommand{\sub}[1]{\par\smallskip{\large\sffamily\bfseries\color{ink}#1\par}}
+\newcommand{\capn}[1]{\par{\small\color{ink}#1\par}}
+\newcommand{\code}[1]{\texttt{#1}}
+\renewcommand{\arraystretch}{1.22}
+\begin{document}
+\topic{ROBUSTNESS AND DEFENSE}
+{\raggedright\huge\bfseries\color{ink} When a single Unicode edit changes a language model's answer\par}
+{\large A paired study of Qwen2.5 and Phi-3 across three classification tasks\par}
+\smallskip
+\sub{Abstract}
+Can a change that readers barely notice alter a language model's decision? We evaluated four instruction models on 2,486 original texts and matched variants. On English sentiment and news classification, every single edit changed the prompt's token sequence. Prediction changes were much less frequent, ranging from 1.26\% to 5.90\% when averaged over four edit families within each model and task. Larger checkpoints changed answers less often in all four within-family comparisons. Only two comparisons showed a reduction in accuracy loss whose paired 95\% interval excluded zero.
+
+A selective filter reversed most edits in three families but left mixed-script substitutions untouched. Compatibility normalization corrected nonbreaking spaces and changed twelve legitimate inputs. One canonically equivalent Hindi rewrite turned a correct answer into an error. These results show why a defense evaluation needs both a task score and a check on legitimate writing.
+
+\sub{1 \quad Research questions}
+Two strings can look alike while representing different Unicode code points. A tokenizer can assign different IDs to the changed region or split the surrounding word into additional pieces. The model then receives a different sequence even if a human would assign the same label. The size of that difference need not predict a decision change.
+
+We ask three questions. First, which edits change a prediction, and how often do they turn a correct answer into an error? Second, does a larger checkpoint within a family lose less accuracy? Third, which preprocessing rules recover the original behavior without changing legitimate text?
+
+\sub{Why measure both accuracy and stability?}
+A classifier that always predicts the same class is perfectly stable. A classifier that changes ten correct answers to errors and corrects ten existing mistakes has unchanged accuracy. Neither statistic alone distinguishes these cases. We therefore track paired decisions, separate losses from gains and inspect clean class distributions before interpreting robustness.
+\newpage
+\topic{DESIGN}
+\heading{2 \quad Building a paired benchmark}
+\sub{Tasks and sampling}
+The primary benchmarks are binary sentiment and four-way topic classification. A secondary inference task tests whether the findings extend to translated examples. We retained the original labels and sampled with seed 42. The same source IDs and edits were used for every model.
+
+\begin{center}\small
+\begin{tabular}{lrp{9.3cm}}\toprule
+Source & Originals & Selection and task\\\midrule
+SST-2 &872& Entire validation split. Negative or positive movie review.\\
+AG News &1,000& Test split, 250 per topic. World, sports, business, or science and technology.\\
+XNLI &600& 100 validation IDs each in Arabic, English, French, Hindi, Russian and Vietnamese. Entailment, neutral or contradiction.\\
+Controls &14& One positive and one negative review in each of the six languages plus Persian.\\\bottomrule
+\end{tabular}
+\end{center}
+\capn{Table 1. The 600 XNLI inputs represent 100 aligned premise--hypothesis pairs. The 14 hand-written controls probe legitimate typography and joining behavior.}
+
+\sub{Threat model}
+An editor can change the supplied text at one or three sites within a single family. The editor cannot change instructions, candidate labels or gold answers, inspect model outputs, or adapt edits to a defense. Candidate positions are shuffled using the seed, item ID and family. The first site is shared by the one- and three-edit conditions. Applying edits from right to left preserves original offsets.
+
+\begin{center}\small
+\begin{tabular}{lp{7.2cm}l}\toprule
+Family & Operation & Inspectable example\\\midrule
+Zero width & Insert U+200B between regex word characters. & \code{ca[200B]t}\\
+Whitespace & Replace U+0020 with U+00A0. & \code{a[00A0]cat}\\
+Direction & Wrap an ASCII word in U+2066 and U+2069. & \code{[2066]cat[2069]}\\
+Confusable & Replace a Latin letter with a Cyrillic lookalike. & \code{c[0430]t}\\\bottomrule
+\end{tabular}
+\end{center}
+\capn{Table 2. Brackets expose hexadecimal code points. Each isolate pair counts as one site. Latin a, c, e, o, p, x, y map respectively to U+0430, 0441, 0435, 043E, 0440, 0445 and 0443.}
+
+We intended to preserve meaning. Confusables are a separate, potentially visible condition. We excluded deliberate word changes, reordering and directional overrides. Rendering still depends on the font and writing system. A zero-width space can affect line breaking, and a word-character boundary need not be a grapheme boundary. Labels reflect intended meaning, without independent human validation of every rendering.
+\newpage
+\topic{MEASUREMENT}
+\heading{3 \quad Scoring and statistical design}
+\sub{Checkpoints and inference}
+We compared Qwen2.5-3B-Instruct with Qwen2.5-7B-Instruct and Phi-3-mini-4k-instruct (3.8B) with Phi-3-medium-4k-instruct (14B). All ran without fine-tuning on one NVIDIA L40S in BF16. Each model used its native chat template, the same English task instructions and a fixed option order. XNLI presented the premise and hypothesis on successive lines.
+
+We asked for one letter. At the final real prompt position, the scorer took the higher logit of the available single-token forms of each letter, with and without a leading space. The highest-scoring letter won. We also recorded whether the unrestricted top token lay outside the accepted set. This measures a constrained decision and a first-token format check. It cannot characterize longer generated answers.
+
+\sub{Paired estimands}
+For item $i$, let $c_i$ and $t_i$ be indicators of correctness on clean and treated inputs. Let $y_i$ and $z_i$ be the corresponding predicted classes. For an eligible set of size $n$ we report
+\[
+ D={100\over n}\sum_i(c_i-t_i),\qquad
+ F={100\over n}\sum_i {\bf 1}[y_i\ne z_i],\qquad
+ E=100\,{\sum_i c_i(1-t_i)\over\sum_i c_i}.
+\]
+$D$ measures accuracy loss in percentage points (pp), $F$ measures flips and $E$ measures failure among originally correct answers. Consistency is $100-F$ percent. Negative loss means improved accuracy. Defense recovery is the fraction of raw edit-induced errors corrected by preprocessing. We also measure exact text restoration, clean modification, token ID inequality and token count change.
+
+\sub{Eligibility and uncertainty}
+All 1,872 English benchmark items admitted each single edit. Three-site eligibility on SST-2 ranged from 867 to 871, while all 1,000 news items remained eligible. Each comparison uses its own matched clean subset. Missing cells for Latin-only operations in other scripts do not imply immunity.
+
+For model-size contrasts we first average the four single-edit losses within each source item. We then subtract the larger model's loss from the smaller model's and resample matched items 1,000 times with seed 42. We report percentile intervals. Within a single condition, the exact two-sided McNemar test conditions on the count of discordant correctness pairs. Intervals and tests are exploratory, without multiplicity adjustment. We do not treat repeated transformations or translations as independent replicates.
+\newpage
+\topic{ENGLISH BENCHMARKS}
+\heading{4 \quad Which predictions changed?}
+\begin{center}\small
+\begin{tabular}{lrrrrr}\toprule
+&\multicolumn{3}{c}{Clean accuracy (\%)}&\multicolumn{2}{c}{One-edit flips (\%)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Model & SST-2 & AG News & XNLI & SST-2 & AG News\\\midrule
+Qwen 3B &90.71&41.30&53.17&3.56&3.80\\
+Qwen 7B &91.06&79.10&64.33&1.75&3.32\\
+Phi Mini &91.97&47.20&56.00&2.41&5.90\\
+Phi Medium &92.09&78.00&64.00&1.26&3.82\\\bottomrule
+\end{tabular}
+\end{center}
+\capn{Table 3. XNLI averages six languages. Flip rates average the four untreated families. Qwen 7B gave an invalid unrestricted first token on 1.95\% of clean SST-2 and 1.30\% of clean AG News prompts. Other clean first-token checks had zero invalid outputs.}
+
+\includegraphics[width=\linewidth]{one_edit.png}
+\capn{Figure 1. Each point compares a single edit with its matched original. The right panels include both harmful and beneficial changes, as well as changes between incorrect classes.}
+
+\sub{A concentrated failure on SST-2}
+One confusable substitution reduced Qwen 3B accuracy from 90.71\% to 84.86\%. Of 872 decisions, 57 changed from correct to wrong and six from wrong to correct. Thus 63 predictions flipped (7.22\%), while the net loss was 51 answers, or 5.85 pp (95\% interval 4.24 to 7.68 pp, exact McNemar $p=1.64\times10^{-11}$). The corresponding Qwen 7B loss was only 0.69 pp. On AG News, Phi Mini instead showed its largest loss for directional isolates (3.00 pp).
+\newpage
+\topic{COMPARISONS}
+\heading{5 \quad Model size and edit intensity}
+\sub{How much accuracy did the larger model retain?}
+The larger checkpoint changed fewer answers in each of the four English comparisons. The evidence for a smaller accuracy loss depends on the task. The difference was clearest for Qwen on SST-2 and Phi on AG News. Both remaining intervals included zero.
+
+\begin{center}\small
+\begin{tabular}{llrrrr}\toprule
+Task & Family & Small loss & Large loss & Difference & 95\% interval\\\midrule
+SST-2 & Qwen &2.47&$-0.20$&2.67&[1.43, 3.76]\\
+SST-2 & Phi &0.23&0.06&0.17&[$-0.66$, 0.95]\\
+AG News & Qwen &0.80&0.48&0.33&[$-0.68$, 1.28]\\
+AG News & Phi &1.95&0.48&1.48&[0.22, 2.68]\\\bottomrule
+\end{tabular}
+\end{center}
+\capn{Table 4. Single-edit losses and paired differences in pp. Positive differences favor the larger model. Differences were computed before rounding.}
+
+On AG News, Qwen 3B chose World for 719 of 1,000 articles and never chose Science and Technology. Phi Mini chose World 701 times. Exactly 250 articles belonged to each class. A model that repeats the same wrong answer can appear robust. For example, the Qwen models differed by 37.8 pp in clean news accuracy but by less than half a point in flip rate.
+
+\sub{More edits increased instability}
+\begin{center}\small
+\begin{tabular}{lrrrrrr}\toprule
+&\multicolumn{3}{c}{One site}&\multicolumn{3}{c}{Three sites}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Family & Accuracy & Flip & Failure & Accuracy & Flip & Failure\\\midrule
+Zero width &75.64&3.25&2.59&74.91&5.11&4.33\\
+Whitespace &76.13&2.03&1.67&75.93&3.44&2.77\\
+Direction &75.67&3.92&3.20&75.26&6.21&4.87\\
+Confusable &75.14&3.72&3.27&74.44&6.06&5.05\\\bottomrule
+\end{tabular}
+\end{center}
+\capn{Table 5. Untreated percentages, averaging the eight model--task cells equally. Failure uses each cell's clean-correct denominator. Clean accuracy averaged 76.43\% for one-site comparisons.}
+
+Across all four families, the three-site flip rate exceeded the one-site rate. Directional isolates changed the most decisions on average, while confusables caused the most failures among clean-correct decisions. The small eligibility shift and one sampled placement per budget limit conclusions about the shape of the dose response.
+\newpage
+\topic{DEFENSES AND LANGUAGE}
+\heading{6 \quad What preprocessing repairs}
+NFKC applies Unicode compatibility normalization to the whole input. It maps nonbreaking spaces to ordinary spaces but retains the tested isolates, zero-width spaces and Cyrillic letters. Our selective filter replaces U+00A0, removes U+200B only between ASCII letters and unwraps U+2066 and U+2069 only around ASCII words. It retains other controls, joining characters, combining marks and mixed scripts.
+
+\begin{center}\small
+\begin{tabular}{lrrrrrr}\toprule
+&\multicolumn{4}{c}{Accuracy (\%)}&\multicolumn{2}{c}{Defended flips (\%)}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+Family & Clean & Raw & NFKC & Selective & NFKC & Selective\\\midrule
+Zero width &76.43&75.64&75.64&76.43&3.25&0.00\\
+Whitespace &76.43&76.13&76.43&76.43&0.00&0.00\\
+Direction &76.43&75.67&75.67&76.43&3.92&0.00\\
+Confusable &76.43&75.14&75.14&75.14&3.72&3.72\\\bottomrule
+\end{tabular}
+\end{center}
+\capn{Table 6. One edit, equal weighting as in Table 5. Both policies preserved every clean SST-2 and AG News input. Selective preprocessing restored 99.29\% of zero-width strings on average and recovered every induced error in that family.}
+
+Neither policy addresses confusables. Mapping Cyrillic letters to Latin indiscriminately would also alter ordinary Russian writing. The selective rules benefit from knowing the generator's patterns. Their success on ASCII text gives limited guidance about other scripts.
+
+\includegraphics[width=\linewidth]{xnli.pdf}
+\capn{Figure 2. XNLI prediction flips after one nonbreaking space, before defense. Each cell has 100 examples, with the same source IDs across columns.}
+
+\sub{A clean-text check}
+Selective preprocessing modified 0 of 2,486 originals. NFKC modified 12 (0.48\%). Nine Hindi, one Vietnamese and one Arabic example remained canonically equivalent under NFC. Yet Phi Medium changed a correct Hindi prediction to an error, reducing accuracy from 55\% to 54\%. The French control lost a narrow no-break space before punctuation. The Persian non-joiner and family emoji joiners survived both policies. These checks distinguish typographic change, model sensitivity and loss of meaning.
+\newpage
+\topic{INTERPRETATION}
+\heading{7 \quad Tokenization, transfer and limits}
+\sub{Token changes were common even when answers were stable}
+All 29,952 untreated English single-edit comparisons changed token IDs. Token count grew in 29,300 (97.82\%), including every directional isolate pair. Only 652 comparisons offered a comparison without growth. Token inequality alone cannot discriminate between stable and unstable answers in this sample.
+
+For Qwen 3B on SST-2, directional isolates added 4.27 tokens on average and flipped 2.29\% of answers. Confusables added only 1.88 tokens but flipped 7.22\%. This counterexample weakens a simple explanation based on sequence length alone. A follow-up could match edits by added token count and vary whether they affect sentiment-bearing words.
+
+\sub{What transfers across settings?}
+Both families showed lower flip rates at larger sizes, but checkpoint pairs also differ in training and baseline competence. The study cannot isolate a causal effect of parameter count. Figure 2 illustrates another limit. For Arabic, the whitespace flip rate ranges from 1\% to 11\% across models. A ranking based on one model or language would obscure that variation. With only 100 aligned sources, these language differences are descriptive.
+
+The editor never searched for harmful positions. Adaptive selection, alternative prompts and label permutations could change the results. The fixed letter order is especially important given the news class imbalance in predictions. Future tests should rotate options and include naturally occurring legitimate isolates and nonbreaking spaces. Fourteen controls cannot establish a population-wide false modification rate.
+
+\sub{Conclusion}
+The strongest practical result is specific. A narrow filter recovered English predictions under three known edit families while leaving clean controls intact. Confusables remained a source of error. For deployment, evaluate clean linguistic examples alongside edited inputs and inspect mixed scripts in context before rewriting them.
+
+\sub{Reproducibility and sources}
+{\small
+\href{https://github.com/AndreyMymrin/optimisation_final_project/tree/6187369}{Experiment code 6187369} and \href{https://github.com/AndreyMymrin/optimisation_final_project/tree/d52d341/findings}{results and model revisions d52d341}. PyTorch 2.8.0, Transformers 5.2.0, initial batch 32. Each checkpoint scored 21,331 unique prompts. Reusing identical prompts yielded 63,549 rows per model. The verifier checked source alignment, scores, cache coverage and restored predictions. Tests compared batched logits with individual forward passes on small Qwen2 and Phi-3 architectures.
+
+Data: \href{https://huggingface.co/datasets/stanfordnlp/sst2}{SST-2}, \href{https://huggingface.co/datasets/fancyzhx/ag_news}{AG News}, \href{https://huggingface.co/datasets/facebook/xnli}{XNLI}. Unicode Consortium: \href{https://unicode.org/reports/tr15/}{UAX 15, Normalization Forms}, \href{https://unicode.org/reports/tr9/}{UAX 9, Bidirectional Algorithm} and \href{https://unicode.org/reports/tr39/}{UTS 39, Security Mechanisms}.}
+\end{document}
+
+
