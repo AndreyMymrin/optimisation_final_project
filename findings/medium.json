@@ -1,0 +1,24 @@
+{
+  "name": "microsoft/Phi-3-medium-4k-instruct",
+  "revision": "48d87cd5e0523b430d77e93becd3655cd6897230",
+  "sha256": "1d4d75a597f4e7dae2953eac71e6682c23f0d001b37ee95ee832bd711de1392b",
+  "one": false,
+  "dtype": "torch.bfloat16",
+  "torch": "2.8.0+cu129",
+  "transformers": "5.2.0",
+  "choices": [
+    [
+      319
+    ],
+    [
+      350
+    ],
+    [
+      315
+    ],
+    [
+      360
+    ]
+  ],
+  "code": "27e88c93368328f09e49a3588069707a49bb65752ee96db1dd91e78853423908"
+}

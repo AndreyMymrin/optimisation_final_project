@@ -1,0 +1,24 @@
+{
+  "name": "microsoft/Phi-3-mini-4k-instruct",
+  "revision": "f39ac1d28e925b323eae81227eaba4464caced4e",
+  "sha256": "1d4d75a597f4e7dae2953eac71e6682c23f0d001b37ee95ee832bd711de1392b",
+  "one": false,
+  "dtype": "torch.bfloat16",
+  "torch": "2.8.0+cu129",
+  "transformers": "5.2.0",
+  "choices": [
+    [
+      319
+    ],
+    [
+      350
+    ],
+    [
+      315
+    ],
+    [
+      360
+    ]
+  ],
+  "code": "27e88c93368328f09e49a3588069707a49bb65752ee96db1dd91e78853423908"
+}

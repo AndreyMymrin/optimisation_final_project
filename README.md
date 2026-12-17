@@ -4,6 +4,10 @@
 
 The primary comparison is one edit on SST-2 and AG News, by family. Secondary analyses cover three edits, six parallel XNLI languages, defense trade-offs and tokenizer behavior. The hypothesis is that token fragmentation increases instability even when clean accuracy is high. A smaller loss for the larger checkpoint in each pair would support a size association. Training differences, templates and clean performance prevent causal attribution to parameter count.
 
+## Completed run
+
+See [L40S results, paired intervals and reproducibility notes](findings/README.md) for all four checkpoints. The pilot audit is historical.
+
 ## Reproduce
 
 Use Python 3.11–3.13, curl and a CUDA PyTorch installation. The local pilot used Python 3.13, PyTorch 2.7.1+cu118 and Transformers 5.2.0.
