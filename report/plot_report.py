@@ -13,7 +13,7 @@ for col,(ds,title) in enumerate([("sst2","SST-2"),("ag","AG News")]):
         rows = data[(data.model==key)&(data.dataset==ds)&(data.policy=="raw")].sort_values("k")
         assert list(rows.k)==[0,1,3]
         for ax,metric in zip(axes[:,col],["flips","drop"]):
-            ax.plot(rows.k,100*rows[metric], color="black" if i<2 else "0.37",
+            ax.plot(rows.k,100*rows[metric], color="tab:blue" if i<2 else "tab:orange",
                     marker="o" if i<2 else "s",markerfacecolor="white" if i%2==0 else None,
                     alpha=.9,ls="--" if i%2==0 else "-",lw=1.6,ms=5,label=label)
     axes[1,col].set_xlabel("Number of edits")
@@ -26,4 +26,5 @@ axes[1,0].set_ylabel("Accuracy drop (pp)")
 fig.legend(*axes[0,0].get_legend_handles_labels(),loc="lower center",ncol=2,frameon=False)
 fig.subplots_adjust(left=.1,right=.98,top=.93,bottom=.22,wspace=.10,hspace=.16)
 fig.savefig(base/"stability.pdf")
+
 
